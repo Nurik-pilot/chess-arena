@@ -1,0 +1,958 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Chess Arena API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: games
+    description: Chess game operations
+  - name: users
+    description: User profile operations
+  - name: leaderboard
+    description: Leaderboard operations
+  - name: analysis
+    description: Game analysis operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/guest:
+    post:
+      operationId: createGuestSession
+      tags: [auth]
+      summary: Create guest session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGuestBody"
+      responses:
+        "200":
+          description: Guest session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /users/{userId}:
+    get:
+      operationId: getUserProfile
+      tags: [users]
+      summary: Get user profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /users/{userId}/stats:
+    get:
+      operationId: getUserStats
+      tags: [users]
+      summary: Get user stats
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserStats"
+
+  /users/me/skin:
+    put:
+      operationId: updateUserSkin
+      tags: [users]
+      summary: Update user piece skin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSkinBody"
+      responses:
+        "200":
+          description: Skin updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /games:
+    get:
+      operationId: listGames
+      tags: [games]
+      summary: List user games
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of games
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameListResponse"
+    post:
+      operationId: createGame
+      tags: [games]
+      summary: Create a new game
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGameBody"
+      responses:
+        "201":
+          description: Game created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Game"
+
+  /games/{gameId}:
+    get:
+      operationId: getGame
+      tags: [games]
+      summary: Get game by ID
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Game details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Game"
+
+  /games/{gameId}/moves:
+    post:
+      operationId: addMove
+      tags: [games]
+      summary: Add a move to a game
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddMoveBody"
+      responses:
+        "200":
+          description: Move added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Game"
+
+  /games/{gameId}/resign:
+    post:
+      operationId: resignGame
+      tags: [games]
+      summary: Resign from a game
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Game"
+
+  /games/{gameId}/analysis:
+    get:
+      operationId: getGameAnalysis
+      tags: [analysis]
+      summary: Get AI analysis of a completed game
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Game analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameAnalysis"
+    post:
+      operationId: requestGameAnalysis
+      tags: [analysis]
+      summary: Request AI analysis for a game
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Analysis requested
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /leaderboard/global:
+    get:
+      operationId: getGlobalLeaderboard
+      tags: [leaderboard]
+      summary: Get global leaderboard
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Global leaderboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaderboardResponse"
+
+  /leaderboard/cities:
+    get:
+      operationId: getCityLeaderboard
+      tags: [leaderboard]
+      summary: Get leaderboard by city
+      parameters:
+        - name: city
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: City leaderboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CityLeaderboardResponse"
+
+  /leaderboard/stats:
+    get:
+      operationId: getLeaderboardStats
+      tags: [leaderboard]
+      summary: Get leaderboard summary stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaderboardStats"
+
+  /rooms/create:
+    post:
+      operationId: createRoom
+      tags: [games]
+      summary: Create a multiplayer room
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoomBody"
+      responses:
+        "201":
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+
+  /rooms/{roomCode}:
+    get:
+      operationId: getRoom
+      tags: [games]
+      summary: Get room by code
+      parameters:
+        - name: roomCode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Room details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+        "404":
+          description: Room not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        country:
+          type: string
+          nullable: true
+        elo:
+          type: integer
+        isGuest:
+          type: boolean
+        isPro:
+          type: boolean
+        activeSkin:
+          type: string
+        unlockedSkins:
+          type: array
+          items:
+            type: string
+        gamesPlayed:
+          type: integer
+        wins:
+          type: integer
+        losses:
+          type: integer
+        draws:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - username
+        - elo
+        - isGuest
+        - isPro
+        - activeSkin
+        - unlockedSkins
+        - gamesPlayed
+        - wins
+        - losses
+        - draws
+        - createdAt
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        city:
+          type: string
+          nullable: true
+        country:
+          type: string
+          nullable: true
+        elo:
+          type: integer
+        isPro:
+          type: boolean
+        activeSkin:
+          type: string
+        gamesPlayed:
+          type: integer
+        wins:
+          type: integer
+        losses:
+          type: integer
+        draws:
+          type: integer
+        winRate:
+          type: number
+        createdAt:
+          type: string
+      required:
+        - id
+        - username
+        - elo
+        - isPro
+        - activeSkin
+        - gamesPlayed
+        - wins
+        - losses
+        - draws
+        - winRate
+        - createdAt
+
+    UserStats:
+      type: object
+      properties:
+        userId:
+          type: integer
+        elo:
+          type: integer
+        eloChange30d:
+          type: integer
+        gamesPlayed:
+          type: integer
+        wins:
+          type: integer
+        losses:
+          type: integer
+        draws:
+          type: integer
+        winRate:
+          type: number
+        avgGameLength:
+          type: number
+        longestWinStreak:
+          type: integer
+        currentStreak:
+          type: integer
+        favoriteOpening:
+          type: string
+          nullable: true
+        recentGames:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameSummary"
+      required:
+        - userId
+        - elo
+        - eloChange30d
+        - gamesPlayed
+        - wins
+        - losses
+        - draws
+        - winRate
+        - avgGameLength
+        - longestWinStreak
+        - currentStreak
+        - recentGames
+
+    Game:
+      type: object
+      properties:
+        id:
+          type: string
+        whitePlayerId:
+          type: integer
+          nullable: true
+        blackPlayerId:
+          type: integer
+          nullable: true
+        whiteUsername:
+          type: string
+          nullable: true
+        blackUsername:
+          type: string
+          nullable: true
+        pgn:
+          type: string
+        fen:
+          type: string
+        status:
+          type: string
+          enum: [waiting, active, completed, abandoned]
+        result:
+          type: string
+          nullable: true
+          enum: [white, black, draw, null]
+        gameType:
+          type: string
+          enum: [vs_ai, vs_human, local]
+        aiDifficulty:
+          type: integer
+          nullable: true
+        roomCode:
+          type: string
+          nullable: true
+        moveCount:
+          type: integer
+        analysisStatus:
+          type: string
+          nullable: true
+          enum: [pending, processing, completed, null]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - pgn
+        - fen
+        - status
+        - gameType
+        - moveCount
+        - createdAt
+        - updatedAt
+
+    GameSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        whiteUsername:
+          type: string
+          nullable: true
+        blackUsername:
+          type: string
+          nullable: true
+        result:
+          type: string
+          nullable: true
+        gameType:
+          type: string
+        moveCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - gameType
+        - moveCount
+        - createdAt
+
+    GameListResponse:
+      type: object
+      properties:
+        games:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameSummary"
+        total:
+          type: integer
+      required:
+        - games
+        - total
+
+    GameAnalysis:
+      type: object
+      properties:
+        gameId:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, completed]
+        summary:
+          type: string
+          nullable: true
+        keyMoments:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeyMoment"
+        openingName:
+          type: string
+          nullable: true
+        mistakeCount:
+          type: integer
+          nullable: true
+        blunderCount:
+          type: integer
+          nullable: true
+        accuracyWhite:
+          type: number
+          nullable: true
+        accuracyBlack:
+          type: number
+          nullable: true
+      required:
+        - gameId
+        - status
+        - keyMoments
+
+    KeyMoment:
+      type: object
+      properties:
+        moveNumber:
+          type: integer
+        move:
+          type: string
+        comment:
+          type: string
+        type:
+          type: string
+          enum: [blunder, mistake, brilliant, good, inaccuracy]
+      required:
+        - moveNumber
+        - move
+        - comment
+        - type
+
+    LeaderboardEntry:
+      type: object
+      properties:
+        rank:
+          type: integer
+        userId:
+          type: integer
+        username:
+          type: string
+        elo:
+          type: integer
+        city:
+          type: string
+          nullable: true
+        country:
+          type: string
+          nullable: true
+        wins:
+          type: integer
+        gamesPlayed:
+          type: integer
+        isPro:
+          type: boolean
+        activeSkin:
+          type: string
+      required:
+        - rank
+        - userId
+        - username
+        - elo
+        - wins
+        - gamesPlayed
+        - isPro
+        - activeSkin
+
+    LeaderboardResponse:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
+        total:
+          type: integer
+      required:
+        - entries
+        - total
+
+    CityLeaderboardResponse:
+      type: object
+      properties:
+        city:
+          type: string
+          nullable: true
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
+        cities:
+          type: array
+          items:
+            type: string
+      required:
+        - entries
+        - cities
+
+    LeaderboardStats:
+      type: object
+      properties:
+        totalPlayers:
+          type: integer
+        totalGames:
+          type: integer
+        topCity:
+          type: string
+          nullable: true
+        avgElo:
+          type: integer
+        gamesPlayedToday:
+          type: integer
+      required:
+        - totalPlayers
+        - totalGames
+        - avgElo
+        - gamesPlayedToday
+
+    Room:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        hostId:
+          type: integer
+          nullable: true
+        guestId:
+          type: integer
+          nullable: true
+        hostUsername:
+          type: string
+          nullable: true
+        guestUsername:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [waiting, active, completed]
+        gameId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - code
+        - status
+        - createdAt
+
+    CreateGuestBody:
+      type: object
+      properties:
+        username:
+          type: string
+        city:
+          type: string
+          nullable: true
+        country:
+          type: string
+          nullable: true
+      required:
+        - username
+
+    RegisterBody:
+      type: object
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        city:
+          type: string
+          nullable: true
+        country:
+          type: string
+          nullable: true
+      required:
+        - username
+        - email
+        - password
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    CreateGameBody:
+      type: object
+      properties:
+        gameType:
+          type: string
+          enum: [vs_ai, vs_human, local]
+        aiDifficulty:
+          type: integer
+          nullable: true
+        roomCode:
+          type: string
+          nullable: true
+      required:
+        - gameType
+
+    AddMoveBody:
+      type: object
+      properties:
+        move:
+          type: string
+        fen:
+          type: string
+        pgn:
+          type: string
+      required:
+        - move
+        - fen
+        - pgn
+
+    UpdateSkinBody:
+      type: object
+      properties:
+        skin:
+          type: string
+      required:
+        - skin
+
+    CreateRoomBody:
+      type: object
+      properties:
+        hostColor:
+          type: string
+          enum: [white, black, random]
+      required:
+        - hostColor

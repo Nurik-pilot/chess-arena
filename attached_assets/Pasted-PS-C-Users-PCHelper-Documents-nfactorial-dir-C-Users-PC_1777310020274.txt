@@ -1,0 +1,36 @@
+PS C:\Users\PCHelper\Documents\nfactorial> dir
+
+
+    Каталог: C:\Users\PCHelper\Documents\nfactorial
+
+
+----                 -------------         ------ ----                                          
+d-----        27.04.2026     22:10                .agents                                       
+d-----        27.04.2026     22:10                .cache                                        
+d-----        27.04.2026     22:10                artifacts                                     
+d-----        27.04.2026     22:10                lib                                           
+d-----        27.04.2026     22:10                scripts                                       
+-a----        18.04.2026      6:59            668 .gitignore                                    
+-a----        18.04.2026      6:59             56 .npmrc                                        
+-a----        18.04.2026      6:59            201 .replitignore                                 
+-a----        27.04.2026     22:09       34812940 chess-arena-project.tar.gz                    
+-a----        18.04.2026      6:59            585 package.json                                  
+-a----        27.04.2026     22:02         216674 pnpm-lock.yaml                                
+-a----        18.04.2026      6:59           6560 pnpm-workspace.yaml                           
+-a----        27.04.2026     22:04           4521 README.md                                     
+-a----        27.04.2026     22:04           1727 replit.md                                     
+-a----        18.04.2026      6:59            667 tsconfig.base.json                            
+-a----        18.04.2026      6:59            236 tsconfig.json                                 
+
+
+PS C:\Users\PCHelper\Documents\nfactorial> pnpm install
+pnpm : Имя "pnpm" не распознано как имя командлета, функции, файла сценария или выполняемой прог
+раммы. Проверьте правильность написания имени, а также наличие и правильность пути, после чего п
+овторите попытку.
+строка:1 знак:1
++ pnpm install
++ ~~~~
+    + CategoryInfo          : ObjectNotFound: (pnpm:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+ 
+PS C:\Users\PCHelper\Documents\nfactorial> 
